@@ -2,6 +2,8 @@
 
 基于小米 MiMo-V2.5-TTS API 的语音合成桌面工具，提供直观的 Web UI 界面。
 
+![MiMo TTS Screenshot](assets/screenshot.png)
+
 ## 功能特性
 
 - **预置音色** - 使用小米提供的精品音色进行语音合成
