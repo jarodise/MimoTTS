@@ -5,9 +5,11 @@ from dotenv import load_dotenv
 from api_client import MiMoTTSClient
 from utils.history import HistoryManager
 from utils.config_manager import ConfigManager
+from utils.preset_manager import PresetManager
 from ui.preset_voice_tab import create_preset_voice_tab
 from ui.voice_design_tab import create_voice_design_tab
 from ui.voice_clone_tab import create_voice_clone_tab
+from ui.preset_manager_tab import create_preset_manager_tab
 from ui.styles import CUSTOM_CSS
 
 
@@ -15,6 +17,7 @@ from ui.styles import CUSTOM_CSS
 _client = None
 _history = HistoryManager()
 _config = ConfigManager()
+_preset_manager = PresetManager()
 
 
 def get_client(api_key: str) -> MiMoTTSClient:
@@ -95,9 +98,10 @@ def create_app() -> gr.Blocks:
         )
 
         with gr.Tabs():
-            create_preset_voice_tab(get_client, _history, api_key_input)
-            create_voice_design_tab(get_client, _history, api_key_input)
-            create_voice_clone_tab(get_client, _history, api_key_input)
+            create_preset_voice_tab(get_client, _history, _preset_manager, api_key_input)
+            create_voice_design_tab(get_client, _history, _preset_manager, api_key_input)
+            create_voice_clone_tab(get_client, _history, _preset_manager, api_key_input)
+            create_preset_manager_tab(_preset_manager)
 
         gr.Markdown("""
         ---

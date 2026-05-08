@@ -3,6 +3,7 @@ import os
 import tempfile
 import gradio as gr
 from utils.history import HistoryManager
+from utils.preset_manager import PresetManager
 from utils.validators import validate_text, validate_clone_file
 from ui.components import (
     create_style_control_section,
@@ -13,7 +14,7 @@ from ui.components import (
 )
 
 
-def create_voice_clone_tab(get_client, history: HistoryManager, api_key_input):
+def create_voice_clone_tab(get_client, history: HistoryManager, preset_manager: PresetManager, api_key_input):
     """Create the voice clone synthesis tab."""
     with gr.Tab("音色复刻"):
         gr.Markdown("## 使用音频样本复刻音色进行语音合成")
@@ -55,7 +56,15 @@ def create_voice_clone_tab(get_client, history: HistoryManager, api_key_input):
 
         audio_output, status_text = create_audio_output_section()
 
-        save_btn = gr.Button("保存到历史")
+        with gr.Row():
+            save_history_btn = gr.Button("保存到历史")
+            save_preset_btn = gr.Button("保存为音色预设", variant="secondary")
+
+        with gr.Group(visible=False) as save_preset_group:
+            preset_name_input = gr.Textbox(label="预设名称", placeholder="输入预设名称...")
+            with gr.Row():
+                confirm_save_btn = gr.Button("确认保存", variant="primary", size="sm")
+                cancel_save_btn = gr.Button("取消", size="sm")
 
         # Event handlers
         style_controls["style_mode"].change(
@@ -154,7 +163,7 @@ def create_voice_clone_tab(get_client, history: HistoryManager, api_key_input):
             outputs=[audio_output, status_text]
         )
 
-        def on_save(text, audio_path, audio_output):
+        def on_save_history(text, audio_path, audio_output):
             if audio_output is None:
                 gr.Warning("请先合成音频")
                 return
@@ -162,10 +171,41 @@ def create_voice_clone_tab(get_client, history: HistoryManager, api_key_input):
             history.save_voice_clone(text, sample_name, "", audio_output)
             gr.Info("已保存到历史记录")
 
-        save_btn.click(
-            fn=on_save,
+        save_history_btn.click(
+            fn=on_save_history,
             inputs=[text_input, audio_upload, audio_output],
             outputs=[]
+        )
+
+        def on_show_save_preset(audio_path):
+            if audio_path is None:
+                gr.Warning("请先上传音频样本")
+                return gr.update(visible=False)
+            return gr.update(visible=True)
+
+        save_preset_btn.click(
+            fn=on_show_save_preset,
+            inputs=[audio_upload],
+            outputs=[save_preset_group]
+        )
+
+        def on_confirm_save_preset(name, audio_path):
+            if not name or not name.strip():
+                gr.Warning("请输入预设名称")
+                return gr.update(visible=False)
+            preset_manager.save_voice_clone(name.strip(), audio_path)
+            gr.Info(f"预设 '{name}' 已保存")
+            return gr.update(visible=False)
+
+        confirm_save_btn.click(
+            fn=on_confirm_save_preset,
+            inputs=[preset_name_input, audio_upload],
+            outputs=[save_preset_group]
+        )
+
+        cancel_save_btn.click(
+            fn=lambda: gr.update(visible=False),
+            outputs=[save_preset_group]
         )
 
         def on_clear():
