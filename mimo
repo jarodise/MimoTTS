@@ -1,0 +1,16 @@
+#!/bin/bash
+# MiMo TTS Launcher
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+# Activate virtual environment
+source venv/bin/activate
+
+# Kill any existing instance on port 7860
+lsof -ti:7860 | xargs kill -9 2>/dev/null
+
+# Launch app
+echo "启动 MiMo TTS..."
+echo "访问地址: http://127.0.0.1:7860"
+python app.py
