@@ -4,6 +4,7 @@ import gradio as gr
 from dotenv import load_dotenv
 from api_client import MiMoTTSClient
 from utils.history import HistoryManager
+from utils.config_manager import ConfigManager
 from ui.preset_voice_tab import create_preset_voice_tab
 from ui.voice_design_tab import create_voice_design_tab
 from ui.voice_clone_tab import create_voice_clone_tab
@@ -13,6 +14,7 @@ from ui.styles import CUSTOM_CSS
 # Global state
 _client = None
 _history = HistoryManager()
+_config = ConfigManager()
 
 
 def get_client(api_key: str) -> MiMoTTSClient:
@@ -27,6 +29,9 @@ def create_app() -> gr.Blocks:
     """Create the Gradio application."""
     load_dotenv()
 
+    # Load saved API key or fall back to env
+    saved_key = _config.load_api_key() or os.getenv("MIMO_API_KEY", "")
+
     with gr.Blocks(
         title="MiMo TTS 语音合成"
     ) as app:
@@ -35,14 +40,22 @@ def create_app() -> gr.Blocks:
         ### 小米 MiMo-V2.5-TTS 系列语音合成工具
         """)
 
-        with gr.Accordion("API 设置", open=True):
-            api_key_input = gr.Textbox(
-                label="API Key",
-                type="password",
-                placeholder="输入您的 MIMO_API_KEY",
-                value=os.getenv("MIMO_API_KEY", "")
+        with gr.Accordion("API 设置", open=not bool(saved_key)):
+            with gr.Row():
+                api_key_input = gr.Textbox(
+                    label="API Key",
+                    type="password",
+                    placeholder="输入您的 MIMO_API_KEY",
+                    value=saved_key,
+                    scale=3
+                )
+                with gr.Column(scale=1):
+                    save_key_btn = gr.Button("保存 Key", size="sm")
+                    clear_key_btn = gr.Button("清除 Key", size="sm")
+
+            api_status = gr.Markdown(
+                "API Key 已加载，可以开始使用" if saved_key else "请输入 API Key 后开始使用"
             )
-            api_status = gr.Markdown("请输入 API Key 后开始使用")
 
         def on_api_key_change(key):
             if not key:
@@ -53,10 +66,32 @@ def create_app() -> gr.Blocks:
             except Exception as e:
                 return f"错误: {str(e)}"
 
+        def on_save_key(key):
+            if not key:
+                gr.Warning("请先输入 API Key")
+                return
+            _config.save_api_key(key)
+            gr.Info("API Key 已保存")
+
+        def on_clear_key():
+            _config.clear_api_key()
+            return "", "API Key 已清除"
+
         api_key_input.change(
             fn=on_api_key_change,
             inputs=[api_key_input],
             outputs=[api_status]
+        )
+
+        save_key_btn.click(
+            fn=on_save_key,
+            inputs=[api_key_input],
+            outputs=[]
+        )
+
+        clear_key_btn.click(
+            fn=on_clear_key,
+            outputs=[api_key_input, api_status]
         )
 
         with gr.Tabs():
